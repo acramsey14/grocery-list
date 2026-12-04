@@ -33,7 +33,11 @@ class _ToDoListState extends State<ToDoList> {
       items.clear();
       _itemSet.clear();
       for (final m in jsonDecode(saved)) {
-        final item = GroceryItem(name: m['name'], quantity: m['quantity']);
+        final item = GroceryItem(
+          name: m['name'],
+          quantity: m['quantity'],
+          cost: (m['cost'] as num?)?.toDouble() ?? 0.0,
+        );
         items.add(item);
         if (m['done'] == true) _itemSet.add(item);
       }
@@ -47,6 +51,7 @@ class _ToDoListState extends State<ToDoList> {
         .map((i) => {
               'name': i.name,
               'quantity': i.quantity,
+              'cost': i.cost,
               'done': _itemSet.contains(i),
             })
         .toList();
@@ -91,15 +96,26 @@ class _ToDoListState extends State<ToDoList> {
     _save();
   }
 
-  void _handleNewItem(String itemText, TextEditingController textController) {
+  void _handleNewItem(
+    String itemText,
+    TextEditingController textController,
+    double cost,
+  ) {
     setState(() {
       print("Adding new item");
       String itemName = itemText;
-      GroceryItem item = GroceryItem(name: itemName);
+      GroceryItem item = GroceryItem(name: itemName, cost: cost);
       items.insert(0, item);
       textController.clear();
     });
     _save();
+  }
+
+  double get totalEstimatedCost {
+    return items.fold(
+      0.0,
+      (total, item) => total + item.estimatedCost,
+    );
   }
 
   @override
@@ -108,17 +124,33 @@ class _ToDoListState extends State<ToDoList> {
         appBar: AppBar(
           title: const Text('Grocery List'),
         ),
-        body: ListView(
-          padding: const EdgeInsets.symmetric(vertical: 8.0),
-          children: items.map((item) {
-            return GroceryListItem(
-              item: item,
-              completed: _itemSet.contains(item),
-              onListChanged: _handleListChanged,
-              onDeleteItem: _handleDeleteItem,
-              onEditItem: _handleEditItem,
-            );
-          }).toList(),
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                'Total estimated cost: \$${totalEstimatedCost.toStringAsFixed(2)}',
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(vertical: 8.0),
+                children: items.map((item) {
+                  return GroceryListItem(
+                    item: item,
+                    completed: _itemSet.contains(item),
+                    onListChanged: _handleListChanged,
+                    onDeleteItem: _handleDeleteItem,
+                    onEditItem: _handleEditItem,
+                  );
+                }).toList(),
+              ),
+            ),
+          ],
         ),
         floatingActionButton: FloatingActionButton(
             child: const Icon(Icons.add),
